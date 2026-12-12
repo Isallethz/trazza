@@ -217,9 +217,34 @@ window.copyTrackingCode = async (code) => {
 };
 
 window.goToTracking = (code) => {
+  closeOrderModal();
   document.getElementById('track-code-input').value = code;
   window.switchTab('seguimiento');
   fetchTracking(code);
+};
+
+window.openOrderModal = (data) => {
+  const modal = document.getElementById('order-modal');
+  const body = document.getElementById('order-modal-body');
+  body.innerHTML = `
+    <div style="margin-bottom:0.5rem;"><span class="check-circle">✓</span></div>
+    <h3 id="modal-title" style="margin:0 0 0.25rem;">¡Solicitud registrada!</h3>
+    <p class="small muted" style="margin:0 0 0.75rem;">Guarda tu código para consultar el estado en cualquier momento.</p>
+    <div><span class="tracking-code-pill">${data.trackingCode}</span></div>
+    <div class="small" style="margin:0.5rem 0 1rem;">
+      Estado: <span class="badge status-${data.status}">${data.status}</span> &nbsp;|&nbsp;
+      Total: <strong>$${Number(data.totalAmount).toFixed(2)}</strong>
+    </div>
+    <div class="confirmation-actions" style="justify-content:center;">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="copyTrackingCode('${data.trackingCode}')">Copiar código</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="goToTracking('${data.trackingCode}')">Ver seguimiento</button>
+    </div>
+  `;
+  modal.classList.remove('hidden');
+};
+
+window.closeOrderModal = () => {
+  document.getElementById('order-modal').classList.add('hidden');
 };
 
 // Submit Order
@@ -254,18 +279,7 @@ document.getElementById('order-form').addEventListener('submit', async (e) => {
     return;
   }
 
-  resultBox.innerHTML = `
-    <div class="order-confirmation">
-      <div><span class="check-circle">✓</span><strong>¡Solicitud registrada!</strong></div>
-      <div><span class="tracking-code-pill">${data.trackingCode}</span></div>
-      <div class="small">Estado: <strong>${data.status}</strong> | Total: <strong>$${Number(data.totalAmount).toFixed(2)}</strong></div>
-      <div class="confirmation-actions">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="copyTrackingCode('${data.trackingCode}')">Copiar código</button>
-        <button type="button" class="btn btn-primary btn-sm" onclick="goToTracking('${data.trackingCode}')">Ver seguimiento</button>
-      </div>
-    </div>
-  `;
-  resultBox.className = '';
+  openOrderModal(data);
   state.cart = [];
   renderCart();
   e.target.reset();
@@ -366,9 +380,12 @@ async function loadAdminProducts() {
     .map(
       (p) => `
     <div class="admin-row">
-      <div>
-        <strong>${p.name}</strong> <span class="badge">${p.category}</span>
-        <div class="small muted">${p.isActive ? 'Activo' : 'Inactivo'}</div>
+      <div class="admin-prod-info">
+        <img class="admin-thumb" src="${getProductImage(p)}" alt="${p.name}" onerror="this.src='images/default.svg'" />
+        <div>
+          <strong>${p.name}</strong> <span class="badge">${p.category}</span>
+          <div class="small muted">${p.isActive ? 'Activo' : 'Inactivo'}</div>
+        </div>
       </div>
       <div class="admin-row-actions">
         <label class="small">$ <input type="number" step="0.01" min="0" class="inline-input" id="price-${p.id}" value="${p.price}"></label>
@@ -447,9 +464,31 @@ document.getElementById('admin-product-form').addEventListener('submit', async (
 // Admin: Orders
 async function loadAdminOrders() {
   const status = document.getElementById('admin-order-filter').value;
+  const customerQuery = (document.getElementById('admin-order-customer')?.value || '').trim().toLowerCase();
   const url = status ? `/api/admin/orders?status=${encodeURIComponent(status)}` : '/api/admin/orders';
   const res = await fetch(url);
-  const orders = await res.json();
+  let orders = await res.json();
+
+  if (customerQuery) {
+    orders = orders.filter(
+      (o) =>
+        o.customerName.toLowerCase().includes(customerQuery) ||
+        o.customerContact.toLowerCase().includes(customerQuery)
+    );
+  }
+
+  const summaryBox = document.getElementById('admin-customer-summary');
+  if (customerQuery && orders.length > 0) {
+    const totalSpent = orders.reduce((acc, o) => acc + Number(o.totalAmount), 0);
+    summaryBox.innerHTML = `
+      <strong>Historial de "${customerQuery}"</strong>: ${orders.length} pedido(s) |
+      Total acumulado: <strong>$${totalSpent.toFixed(2)}</strong>
+    `;
+    summaryBox.classList.remove('hidden');
+  } else {
+    summaryBox.classList.add('hidden');
+  }
+
   const list = document.getElementById('admin-orders-list');
 
   if (orders.length === 0) {
@@ -502,6 +541,7 @@ document.getElementById('refresh-admin-btn').addEventListener('click', () => {
   loadAdminOrders();
 });
 document.getElementById('admin-order-filter').addEventListener('change', loadAdminOrders);
+document.getElementById('admin-order-customer').addEventListener('input', loadAdminOrders);
 
 // Initial load
 loadCatalog();
