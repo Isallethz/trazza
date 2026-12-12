@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trazza — Cafetería &amp; Tazas Artesanales</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo">☕</span>
+      <div>
+        <h1>Trazza</h1>
+        <p class="subtitle">Cafetería &amp; Tazas Artesanales</p>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Navegación principal">
+      <button class="tab-btn active" data-tab="cliente">Catálogo y Pedidos</button>
+      <button class="tab-btn" data-tab="seguimiento">Seguimiento</button>
+      <button class="tab-btn" data-tab="admin">Administración</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- VISTA CLIENTE: CATÁLOGO + CARRITO -->
+    <section id="tab-cliente" class="tab-panel active">
+      <div class="client-layout">
+        <div class="catalog-section">
+          <div class="filters-bar">
+            <input type="text" id="filter-search" placeholder="Buscar café, taza, postre..." />
+            <select id="filter-category">
+              <option value="">Todas las categorías</option>
+              <option value="Café">Café</option>
+              <option value="Bebidas">Bebidas</option>
+              <option value="Repostería">Repostería</option>
+              <option value="Tazas">Tazas</option>
+            </select>
+            <label class="checkbox-label">
+              <input type="checkbox" id="filter-instock" />
+              Solo disponibles
+            </label>
+          </div>
+          <div id="catalog-grid" class="catalog-grid"></div>
+        </div>
+
+        <aside class="cart-section card">
+          <h2>Tu Carrito</h2>
+          <div id="cart-items" class="cart-items">
+            <p class="muted">Tu carrito está vacío.</p>
+          </div>
+          <div class="cart-total">
+            <span>Total:</span>
+            <strong id="cart-total-amount">$0.00</strong>
+          </div>
+
+          <form id="order-form" class="order-form">
+            <h3>Solicitar Pedido</h3>
+            <p class="muted small">Sin pasarela de pago ni envío externo. Paga al retirar o coordinar.</p>
+            <input type="text" id="customer-name" placeholder="Tu nombre *" required />
+            <input type="text" id="customer-contact" placeholder="Teléfono o correo *" required />
+            <textarea id="order-notes" rows="2" placeholder="Notas (ej. sin azúcar, para llevar)"></textarea>
+            <button type="submit" class="btn btn-primary" id="submit-order-btn">Confirmar Solicitud</button>
+          </form>
+
+          <div id="order-result" class="alert hidden"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VISTA SEGUIMIENTO -->
+    <section id="tab-seguimiento" class="tab-panel">
+      <div class="card tracking-card">
+        <h2>Consultar Estado de Pedido</h2>
+        <form id="track-form" class="track-form">
+          <input type="text" id="track-code-input" placeholder="Ej. TRZ-20261212-A1B2" required />
+          <button type="submit" class="btn btn-primary">Buscar</button>
+        </form>
+        <div id="track-result" class="track-result"></div>
+      </div>
+    </section>
+
+    <!-- VISTA ADMIN -->
+    <section id="tab-admin" class="tab-panel">
+      <div class="admin-grid">
+        <div class="card">
+          <h2>Nuevo Producto</h2>
+          <form id="admin-product-form" class="admin-form">
+            <input type="text" id="prod-name" placeholder="Nombre *" required />
+            <input type="text" id="prod-desc" placeholder="Descripción" />
+            <select id="prod-category" required>
+              <option value="Café">Café</option>
+              <option value="Bebidas">Bebidas</option>
+              <option value="Repostería">Repostería</option>
+              <option value="Tazas">Tazas</option>
+            </select>
+            <div class="row-2">
+              <input type="number" id="prod-price" step="0.01" min="0" placeholder="Precio *" required />
+              <input type="number" id="prod-stock" step="1" min="0" placeholder="Stock *" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Crear Producto</button>
+          </form>
+          <div id="admin-prod-msg" class="alert hidden"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <h2>Inventario</h2>
+            <button id="refresh-admin-btn" class="btn btn-secondary btn-sm">Actualizar</button>
+          </div>
+          <div id="admin-products-list" class="admin-list"></div>
+        </div>
+      </div>
+
+      <div class="card mt-1">
+        <div class="section-header">
+          <h2>Pedidos Recibidos</h2>
+          <select id="admin-order-filter">
+            <option value="">Todos los estados</option>
+            <option value="PENDIENTE">PENDIENTE</option>
+            <option value="CONFIRMADO">CONFIRMADO</option>
+            <option value="EN_PREPARACION">EN_PREPARACION</option>
+            <option value="LISTO">LISTO</option>
+            <option value="ENTREGADO">ENTREGADO</option>
+            <option value="CANCELADO">CANCELADO</option>
+          </select>
+        </div>
+        <div id="admin-orders-list" class="admin-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
