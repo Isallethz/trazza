@@ -8,7 +8,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
+    <div class="brand" onclick="switchTab('inicio')" style="cursor:pointer;">
       <span class="brand-logo">☕</span>
       <div>
         <h1>Trazza</h1>
@@ -16,15 +16,47 @@
       </div>
     </div>
     <nav class="tabs" aria-label="Navegación principal">
-      <button class="tab-btn active" data-tab="cliente">Catálogo y Pedidos</button>
+      <button class="tab-btn active" data-tab="inicio">Inicio</button>
+      <button class="tab-btn" data-tab="cliente">Catálogo y Pedidos</button>
       <button class="tab-btn" data-tab="seguimiento">Seguimiento</button>
-      <button class="tab-btn" data-tab="admin">Administración</button>
     </nav>
   </header>
 
   <main class="container">
+    <!-- VISTA INICIO / BIENVENIDA -->
+    <section id="tab-inicio" class="tab-panel active">
+      <div class="hero card">
+        <div class="hero-content">
+          <span class="badge">Cafetería &amp; Tazas Artesanales</span>
+          <h2>Café de especialidad, repostería fresca y tazas hechas a mano</h2>
+          <p class="muted">
+            En <strong>Trazza</strong> unimos el sabor artesanal con la <strong>trazabilidad</strong> de cada pedido.
+            Arma tu solicitud sin pasarelas complejas, recibe tu código único y consulta el estado en tiempo real.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" onclick="switchTab('cliente')">Explorar Catálogo</button>
+            <button class="btn btn-secondary" onclick="switchTab('seguimiento')">Seguir mi Pedido</button>
+          </div>
+        </div>
+        <div class="hero-highlights">
+          <div class="highlight-item"><span>☕</span><strong>Café &amp; Bebidas</strong><small>Origen seleccionado</small></div>
+          <div class="highlight-item"><span>🥐</span><strong>Repostería</strong><small>Horneado cada mañana</small></div>
+          <div class="highlight-item"><span>🏺</span><strong>Tazas Únicas</strong><small>Cerámica artesanal</small></div>
+          <div class="highlight-item"><span>🔎</span><strong>Trazabilidad</strong><small>Código TRZ- único</small></div>
+        </div>
+      </div>
+
+      <div class="mt-1">
+        <div class="section-header">
+          <h3>Destacados de Trazza</h3>
+          <button class="btn btn-secondary btn-sm" onclick="switchTab('cliente')">Ver todo el catálogo →</button>
+        </div>
+        <div id="featured-grid" class="catalog-grid"></div>
+      </div>
+    </section>
+
     <!-- VISTA CLIENTE: CATÁLOGO + CARRITO -->
-    <section id="tab-cliente" class="tab-panel active">
+    <section id="tab-cliente" class="tab-panel">
       <div class="client-layout">
         <div class="catalog-section">
           <div class="filters-bar">
@@ -63,7 +95,7 @@
             <button type="submit" class="btn btn-primary" id="submit-order-btn">Confirmar Solicitud</button>
           </form>
 
-          <div id="order-result" class="alert hidden"></div>
+          <div id="order-result" class="hidden"></div>
         </aside>
       </div>
     </section>
@@ -80,55 +112,81 @@
       </div>
     </section>
 
-    <!-- VISTA ADMIN -->
+    <!-- VISTA ADMIN (CON LOGIN LIGERO) -->
     <section id="tab-admin" class="tab-panel">
-      <div class="admin-grid">
-        <div class="card">
-          <h2>Nuevo Producto</h2>
-          <form id="admin-product-form" class="admin-form">
-            <input type="text" id="prod-name" placeholder="Nombre *" required />
-            <input type="text" id="prod-desc" placeholder="Descripción" />
-            <select id="prod-category" required>
-              <option value="Café">Café</option>
-              <option value="Bebidas">Bebidas</option>
-              <option value="Repostería">Repostería</option>
-              <option value="Tazas">Tazas</option>
-            </select>
-            <div class="row-2">
-              <input type="number" id="prod-price" step="0.01" min="0" placeholder="Precio *" required />
-              <input type="number" id="prod-stock" step="1" min="0" placeholder="Stock *" required />
-            </div>
-            <button type="submit" class="btn btn-primary">Crear Producto</button>
-          </form>
-          <div id="admin-prod-msg" class="alert hidden"></div>
-        </div>
-
-        <div class="card">
-          <div class="section-header">
-            <h2>Inventario</h2>
-            <button id="refresh-admin-btn" class="btn btn-secondary btn-sm">Actualizar</button>
-          </div>
-          <div id="admin-products-list" class="admin-list"></div>
-        </div>
+      <div id="admin-login-box" class="card admin-login-card">
+        <h2>Acceso Administrativo</h2>
+        <p class="muted small">Ingresa tus credenciales de sesión para gestionar inventario y pedidos.</p>
+        <form id="admin-login-form" class="admin-form">
+          <input type="text" id="admin-user" placeholder="Usuario (ej. admin)" required />
+          <input type="password" id="admin-pin" placeholder="PIN / Contraseña" required />
+          <button type="submit" class="btn btn-primary">Ingresar</button>
+        </form>
+        <div id="admin-login-msg" class="alert hidden"></div>
       </div>
 
-      <div class="card mt-1">
+      <div id="admin-dashboard" class="hidden">
         <div class="section-header">
-          <h2>Pedidos Recibidos</h2>
-          <select id="admin-order-filter">
-            <option value="">Todos los estados</option>
-            <option value="PENDIENTE">PENDIENTE</option>
-            <option value="CONFIRMADO">CONFIRMADO</option>
-            <option value="EN_PREPARACION">EN_PREPARACION</option>
-            <option value="LISTO">LISTO</option>
-            <option value="ENTREGADO">ENTREGADO</option>
-            <option value="CANCELADO">CANCELADO</option>
-          </select>
+          <h2>Panel de Administración</h2>
+          <button id="admin-logout-btn" class="btn btn-secondary btn-sm">Cerrar sesión</button>
         </div>
-        <div id="admin-orders-list" class="admin-list"></div>
+
+        <div class="admin-grid">
+          <div class="card">
+            <h3>Nuevo Producto</h3>
+            <form id="admin-product-form" class="admin-form">
+              <input type="text" id="prod-name" placeholder="Nombre *" required />
+              <input type="text" id="prod-desc" placeholder="Descripción" />
+              <select id="prod-category" required>
+                <option value="Café">Café</option>
+                <option value="Bebidas">Bebidas</option>
+                <option value="Repostería">Repostería</option>
+                <option value="Tazas">Tazas</option>
+              </select>
+              <div class="row-2">
+                <input type="number" id="prod-price" step="0.01" min="0" placeholder="Precio *" required />
+                <input type="number" id="prod-stock" step="1" min="0" placeholder="Stock *" required />
+              </div>
+              <input type="text" id="prod-image" placeholder="Imagen (opcional, ej. images/default.svg)" />
+              <button type="submit" class="btn btn-primary">Crear Producto</button>
+            </form>
+            <div id="admin-prod-msg" class="alert hidden"></div>
+          </div>
+
+          <div class="card">
+            <div class="section-header">
+              <h3>Inventario</h3>
+              <button id="refresh-admin-btn" class="btn btn-secondary btn-sm">Actualizar</button>
+            </div>
+            <div id="admin-products-list" class="admin-list"></div>
+          </div>
+        </div>
+
+        <div class="card mt-1">
+          <div class="section-header">
+            <h3>Pedidos Recibidos</h3>
+            <select id="admin-order-filter">
+              <option value="">Todos los estados</option>
+              <option value="PENDIENTE">PENDIENTE</option>
+              <option value="CONFIRMADO">CONFIRMADO</option>
+              <option value="EN_PREPARACION">EN_PREPARACION</option>
+              <option value="LISTO">LISTO</option>
+              <option value="ENTREGADO">ENTREGADO</option>
+              <option value="CANCELADO">CANCELADO</option>
+            </select>
+          </div>
+          <div id="admin-orders-list" class="admin-list"></div>
+        </div>
       </div>
     </section>
   </main>
+
+  <footer class="footer">
+    <span>© 2026 Trazza — Cafetería &amp; Tazas Artesanales</span>
+    <button class="footer-link" onclick="switchTab('admin')">Acceso Admin</button>
+  </footer>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>

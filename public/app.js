@@ -1,6 +1,7 @@
 const state = {
   products: [],
   cart: [], // { productId, name, price, stock, quantity }
+  isAdminAuth: sessionStorage.getItem('trazza_admin') === '1',
 };
 
 const VALID_TRANSITIONS = {
@@ -12,18 +13,55 @@ const VALID_TRANSITIONS = {
   CANCELADO: [],
 };
 
-// Tabs
-document.querySelectorAll('.tab-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
-    if (btn.dataset.tab === 'admin') {
-      loadAdminProducts();
-      loadAdminOrders();
-    }
+const SEED_IMAGE_MAP = {
+  'Café Espresso Doble': 'images/espresso.svg',
+  'Latte Artesanal Trazza': 'images/latte.svg',
+  'Cold Brew Vainilla': 'images/cold-brew.svg',
+  'Croissant de Mantequilla': 'images/croissant.svg',
+  'Roll de Canela Glaseado': 'images/cinnamon-roll.svg',
+  'Taza Cerámica Terracota 12oz': 'images/mug-terracota.svg',
+  'Taza Minimalista Crema 10oz': 'images/mug-crema.svg',
+  'Café Molido Origen Boquete 250g': 'images/coffee-bag.svg',
+};
+
+function getCustomImages() {
+  try {
+    return JSON.parse(localStorage.getItem('trazza_custom_images') || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function getProductImage(product) {
+  const custom = getCustomImages();
+  return custom[product.id] || SEED_IMAGE_MAP[product.name] || 'images/default.svg';
+}
+
+function showToast(message) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 2600);
+}
+
+window.switchTab = (tabName) => {
+  document.querySelectorAll('.tab-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === tabName);
   });
+  document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+  const target = document.getElementById(`tab-${tabName}`);
+  if (target) target.classList.add('active');
+
+  if (tabName === 'admin') {
+    updateAdminView();
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => window.switchTab(btn.dataset.tab));
 });
 
 // Catalog & Filters
@@ -40,20 +78,19 @@ async function loadCatalog() {
   const res = await fetch(`/api/products?${params.toString()}`);
   state.products = await res.json();
   renderCatalog();
+  if (!search && !category && !inStock) {
+    renderFeatured(state.products.slice(0, 4));
+  }
 }
 
-function renderCatalog() {
-  const grid = document.getElementById('catalog-grid');
-  if (state.products.length === 0) {
-    grid.innerHTML = '<p class="muted">No se encontraron productos con esos filtros.</p>';
-    return;
-  }
-
-  grid.innerHTML = state.products
-    .map(
-      (p) => `
+function productCardHtml(p, fromHome = false) {
+  const imgSrc = getProductImage(p);
+  const btnAction = fromHome ? `switchTab('cliente')` : `addToCart(${p.id})`;
+  const btnText = p.stock < 1 ? 'Agotado' : fromHome ? 'Ver en catálogo' : 'Agregar al carrito';
+  return `
     <article class="card product-card">
       <div>
+        <img class="product-img" src="${imgSrc}" alt="${p.name}" onerror="this.src='images/default.svg'" />
         <span class="badge">${p.category}</span>
         <h3>${p.name}</h3>
         <p>${p.description || ''}</p>
@@ -66,16 +103,29 @@ function renderCatalog() {
         <button
           class="btn btn-primary"
           style="width:100%; margin-top:0.5rem;"
-          ${p.stock < 1 ? 'disabled' : ''}
-          onclick="addToCart(${p.id})"
+          ${p.stock < 1 && !fromHome ? 'disabled' : ''}
+          onclick="${btnAction}"
         >
-          ${p.stock < 1 ? 'Agotado' : 'Agregar al carrito'}
+          ${btnText}
         </button>
       </div>
     </article>
-  `
-    )
-    .join('');
+  `;
+}
+
+function renderFeatured(items) {
+  const grid = document.getElementById('featured-grid');
+  if (!grid) return;
+  grid.innerHTML = items.map((p) => productCardHtml(p, true)).join('');
+}
+
+function renderCatalog() {
+  const grid = document.getElementById('catalog-grid');
+  if (state.products.length === 0) {
+    grid.innerHTML = '<p class="muted">No se encontraron productos con esos filtros.</p>';
+    return;
+  }
+  grid.innerHTML = state.products.map((p) => productCardHtml(p, false)).join('');
 }
 
 // Cart
@@ -87,6 +137,10 @@ window.addToCart = (productId) => {
   if (existing) {
     if (existing.quantity < product.stock) {
       existing.quantity += 1;
+      showToast(`+1 ${product.name} en el carrito`);
+    } else {
+      showToast(`Stock máximo alcanzado para ${product.name}`);
+      return;
     }
   } else {
     state.cart.push({
@@ -96,6 +150,7 @@ window.addToCart = (productId) => {
       stock: product.stock,
       quantity: 1,
     });
+    showToast(`${product.name} agregado al carrito`);
   }
   renderCart();
 };
@@ -152,11 +207,26 @@ function renderCart() {
   totalEl.textContent = `$${total.toFixed(2)}`;
 }
 
+window.copyTrackingCode = async (code) => {
+  try {
+    await navigator.clipboard.writeText(code);
+    showToast(`Código ${code} copiado`);
+  } catch {
+    showToast('No se pudo copiar automáticamente');
+  }
+};
+
+window.goToTracking = (code) => {
+  document.getElementById('track-code-input').value = code;
+  window.switchTab('seguimiento');
+  fetchTracking(code);
+};
+
 // Submit Order
 document.getElementById('order-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const resultBox = document.getElementById('order-result');
-  resultBox.className = 'alert hidden';
+  resultBox.className = 'hidden';
 
   if (state.cart.length === 0) {
     resultBox.textContent = 'Agrega al menos un producto al carrito.';
@@ -185,11 +255,17 @@ document.getElementById('order-form').addEventListener('submit', async (e) => {
   }
 
   resultBox.innerHTML = `
-    <strong>¡Pedido registrado!</strong><br/>
-    Código de seguimiento: <code>${data.trackingCode}</code><br/>
-    Estado: <strong>${data.status}</strong> | Total: <strong>$${Number(data.totalAmount).toFixed(2)}</strong>
+    <div class="order-confirmation">
+      <div><span class="check-circle">✓</span><strong>¡Solicitud registrada!</strong></div>
+      <div><span class="tracking-code-pill">${data.trackingCode}</span></div>
+      <div class="small">Estado: <strong>${data.status}</strong> | Total: <strong>$${Number(data.totalAmount).toFixed(2)}</strong></div>
+      <div class="confirmation-actions">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="copyTrackingCode('${data.trackingCode}')">Copiar código</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="goToTracking('${data.trackingCode}')">Ver seguimiento</button>
+      </div>
+    </div>
   `;
-  resultBox.className = 'alert success';
+  resultBox.className = '';
   state.cart = [];
   renderCart();
   e.target.reset();
@@ -197,9 +273,7 @@ document.getElementById('order-form').addEventListener('submit', async (e) => {
 });
 
 // Tracking
-document.getElementById('track-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const code = document.getElementById('track-code-input').value.trim();
+async function fetchTracking(code) {
   const box = document.getElementById('track-result');
   if (!code) return;
 
@@ -214,8 +288,8 @@ document.getElementById('track-form').addEventListener('submit', async (e) => {
   box.innerHTML = `
     <div class="card">
       <div class="section-header">
-        <strong>${data.trackingCode}</strong>
-        <span class="badge">${data.status}</span>
+        <strong class="tracking-code-pill">${data.trackingCode}</strong>
+        <span class="badge status-${data.status}">${data.status}</span>
       </div>
       <p class="small muted">Cliente: ${data.customerName} (${data.customerContact})</p>
       ${data.notes ? `<p class="small">Notas: ${data.notes}</p>` : ''}
@@ -233,6 +307,53 @@ document.getElementById('track-form').addEventListener('submit', async (e) => {
       </div>
     </div>
   `;
+}
+
+document.getElementById('track-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = document.getElementById('track-code-input').value.trim();
+  fetchTracking(code);
+});
+
+// Admin Auth
+function updateAdminView() {
+  const loginBox = document.getElementById('admin-login-box');
+  const dashboard = document.getElementById('admin-dashboard');
+  if (state.isAdminAuth) {
+    loginBox.classList.add('hidden');
+    dashboard.classList.remove('hidden');
+    loadAdminProducts();
+    loadAdminOrders();
+  } else {
+    loginBox.classList.remove('hidden');
+    dashboard.classList.add('hidden');
+  }
+}
+
+document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const user = document.getElementById('admin-user').value.trim();
+  const pin = document.getElementById('admin-pin').value.trim();
+  const msg = document.getElementById('admin-login-msg');
+
+  if (user === 'admin' && pin === 'trazza2026') {
+    state.isAdminAuth = true;
+    sessionStorage.setItem('trazza_admin', '1');
+    msg.className = 'alert hidden';
+    e.target.reset();
+    updateAdminView();
+    showToast('Sesión administrativa iniciada');
+  } else {
+    msg.textContent = 'Usuario o PIN incorrecto (usa admin / trazza2026).';
+    msg.className = 'alert error';
+  }
+});
+
+document.getElementById('admin-logout-btn').addEventListener('click', () => {
+  state.isAdminAuth = false;
+  sessionStorage.removeItem('trazza_admin');
+  updateAdminView();
+  showToast('Sesión cerrada');
 });
 
 // Admin: Products
@@ -271,6 +392,7 @@ window.saveProduct = async (id, isActive) => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ price, stock, isActive }),
   });
+  showToast('Producto actualizado');
   loadAdminProducts();
   loadCatalog();
 };
@@ -288,6 +410,7 @@ window.toggleProduct = async (id, nextActive) => {
 document.getElementById('admin-product-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = document.getElementById('admin-prod-msg');
+  const imageInput = document.getElementById('prod-image').value.trim();
   const payload = {
     name: document.getElementById('prod-name').value.trim(),
     description: document.getElementById('prod-desc').value.trim(),
@@ -306,6 +429,12 @@ document.getElementById('admin-product-form').addEventListener('submit', async (
     msg.textContent = data.error || 'Error al crear producto';
     msg.className = 'alert error';
     return;
+  }
+
+  if (imageInput) {
+    const custom = getCustomImages();
+    custom[data.id] = imageInput;
+    localStorage.setItem('trazza_custom_images', JSON.stringify(custom));
   }
 
   msg.textContent = `Producto "${data.name}" creado.`;
@@ -334,7 +463,8 @@ async function loadAdminOrders() {
       return `
       <div class="admin-row">
         <div>
-          <strong>${o.trackingCode}</strong> — <span class="badge">${o.status}</span>
+          <strong class="tracking-code-pill">${o.trackingCode}</strong>
+          <span class="badge status-${o.status}">${o.status}</span>
           <div class="small muted">${o.customerName} (${o.customerContact}) | Total: $${Number(o.totalAmount).toFixed(2)}</div>
         </div>
         <div class="admin-row-actions">
@@ -357,12 +487,13 @@ window.changeOrderStatus = async (orderId, status) => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ status }),
   });
+  showToast(`Pedido actualizado a ${status}`);
   loadAdminOrders();
   loadAdminProducts();
   loadCatalog();
 };
 
-// Event listeners for filters & refresh
+// Event listeners
 document.getElementById('filter-search').addEventListener('input', loadCatalog);
 document.getElementById('filter-category').addEventListener('change', loadCatalog);
 document.getElementById('filter-instock').addEventListener('change', loadCatalog);
