@@ -128,26 +128,26 @@ Ejecutar en bloques cortos y limpios:
 
 | Fecha/Hora | Rol / Agente | Modelo / Herramienta | Tarea / Prompt Resumen | Decisión / Resultado Clave | Autoría |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| YYYY-MM-DD | Director | — | Definición de Trazza, alcance sin pago/envío, dirección y revisión | Alcance cerrado y validación final | Humano |
-| YYYY-MM-DD | Arquitecto | [Modelo/Agente] | Modelo de datos, estructura de specs y reglas | Base técnica definida | Agente |
-| YYYY-MM-DD | Backend/DB | [Modelo/Agente] | API, seed de Trazza, stock, estados y código único | Endpoints y reglas listas | Agente |
-| YYYY-MM-DD | Frontend | [Modelo/Agente] | Vistas de cliente y panel admin | Interfaz funcional end-to-end | Agente |
-| YYYY-MM-DD | QA/Tests | [Modelo/Agente] | Pruebas unitarias y automatizadas | Suite ejecutada y aprobada | Agente |
-| YYYY-MM-DD | Docs/Release | [Modelo/Agente] | README, historial, AI Log, skills/md, Git/push y checklist | Repo listo para entrega | Agente + Humano |
+| 2026-12-12 | Director | — | Definición de Trazza, alcance sin pago/envío, dirección y revisión | Alcance cerrado y validación final | Humano |
+| 2026-12-12 13:09 | Arquitecto | Antigravity (Gemini) | Setup Git, rama `feat/trazza-core`, skill de reglas, modelo de datos e issues | Base técnica y estructura definidas | Agente |
+| 2026-12-12 13:10 | Backend/DB | Antigravity (Gemini) | Esquema SQLite, seed de 8 productos, API REST, stock y `trackingCode` | Endpoints y reglas transaccionales listas | Agente |
+| 2026-12-12 13:12 | Frontend | Antigravity (Gemini) | Vistas de cliente (catálogo, filtros, carrito, seguimiento) y panel admin | Interfaz web funcional end-to-end | Agente |
+| 2026-12-12 13:13 | QA/Tests | Antigravity (Gemini) | Pruebas unitarias (`orderService`) y de API (`supertest` + `vitest`) | 8/8 pruebas ejecutadas y aprobadas | Agente |
+| 2026-12-12 13:13 | Docs/Release | Antigravity (Gemini) | `README.md`, `docs/prs-changelog.md`, `issues.md`, AI Log y commits | Repo documentado y listo para push | Agente |
 
 ---
 
 ## 10. Checklist de Entregables (Guía del Curso)
 
-- [ ] Repositorio Git con uso de `branch` y `push`
-- [ ] `Issues`
-- [ ] `Commits` identificables (humano, Agente)
-- [ ] `PRs` / Equivalente (humano y/o Agente)
-- [ ] Pruebas unitarias
-- [ ] Pruebas automatizadas
-- [ ] Historial de cambios
-- [ ] Modelo de datos
+- [x] Repositorio Git con uso de `branch` (`main`, `feat/trazza-core`) — pendiente `push` al configurar remoto `origin`
+- [x] `Issues` (`docs/issues.md`)
+- [x] `Commits` identificables (`[AGENTE:Arquitecto]`, `[AGENTE:Backend]`, `[AGENTE:Frontend]`, `[AGENTE:QA]`, `[AGENTE:Docs]`)
+- [x] `PRs` / Equivalente (`docs/prs-changelog.md`)
+- [x] Pruebas unitarias (`tests/orderService.unit.test.js`)
+- [x] Pruebas automatizadas (`tests/api.test.js`)
+- [x] Historial de cambios (`docs/prs-changelog.md`)
+- [x] Modelo de datos (`docs/data-model.md`)
 - [ ] Diagrama de arquitectura (original y final si hubo cambios — pendiente por el director)
-- [ ] `README.md`
-- [ ] `AI Development Log`
-- [ ] `Specs` (`outcome`, `architecture`, `business-rules`, `api`, `acceptance-criteria`, `ai-log`, etc.)
+- [x] `README.md`
+- [x] `AI Development Log` (`specs.md` sección 9)
+- [x] `Specs` (`specs.md`)
