@@ -57,4 +57,89 @@ describe('Unit: rating and mailService', () => {
     expect(res.sent).toBe(false);
     expect(res.reason).toContain('SMTP');
   });
+
+  it('sends emails to customerContact (not MAIL_FROM) in PENDIENTE, LISTO, and ENTREGADO, and skips phone contacts', async () => {
+    const sentMails = [];
+    const mockCreateTransport = () => ({
+      sendMail: async (mail) => {
+        sentMails.push(mail);
+      },
+    });
+    const fakeEnv = {
+      SMTP_HOST: 'smtp-relay.brevo.com',
+      SMTP_PORT: '587',
+      SMTP_USER: 'user@brevo.com',
+      SMTP_PASS: 'secret',
+      MAIL_FROM: 'Trazza <remitente@trazza.com>',
+      APP_BASE_URL: 'http://localhost:3000',
+    };
+
+    // 1. PENDIENTE with items & note
+    const r1 = await sendOrderStatusEmail(
+      {
+        trackingCode: 'TRZ-20261214-1111',
+        customerName: 'Laura',
+        customerContact: 'laura.cliente@gmail.com',
+        notes: 'Sin azúcar por favor',
+        status: 'PENDIENTE',
+        totalAmount: 7.75,
+        items: [{ quantity: 1, productNameSnapshot: 'Latte Artesanal', subtotal: 4.5 }],
+      },
+      fakeEnv,
+      { createTransport: mockCreateTransport }
+    );
+    expect(r1.sent).toBe(true);
+    expect(sentMails[0].to).toBe('laura.cliente@gmail.com');
+    expect(sentMails[0].html).toContain('Latte Artesanal');
+    expect(sentMails[0].html).toContain('Sin azúcar por favor');
+
+    // 2. LISTO
+    const r2 = await sendOrderStatusEmail(
+      {
+        trackingCode: 'TRZ-20261214-1111',
+        customerName: 'Laura',
+        customerContact: 'laura.cliente@gmail.com',
+        status: 'LISTO',
+        totalAmount: 7.75,
+      },
+      fakeEnv,
+      { createTransport: mockCreateTransport }
+    );
+    expect(r2.sent).toBe(true);
+    expect(sentMails[1].to).toBe('laura.cliente@gmail.com');
+    expect(sentMails[1].subject).toContain('LISTO');
+
+    // 3. ENTREGADO
+    const r3 = await sendOrderStatusEmail(
+      {
+        trackingCode: 'TRZ-20261214-1111',
+        customerName: 'Laura',
+        customerContact: 'laura.cliente@gmail.com',
+        status: 'ENTREGADO',
+        ratingToken: 'tok123',
+        totalAmount: 7.75,
+      },
+      fakeEnv,
+      { createTransport: mockCreateTransport }
+    );
+    expect(r3.sent).toBe(true);
+    expect(sentMails[2].to).toBe('laura.cliente@gmail.com');
+    expect(sentMails[2].html).toContain('?rate=tok123');
+
+    // 4. Phone-only contact skips SMTP without error
+    const rPhone = await sendOrderStatusEmail(
+      {
+        trackingCode: 'TRZ-20261214-2222',
+        customerName: 'Pedro',
+        customerContact: '6000-1234',
+        status: 'PENDIENTE',
+        totalAmount: 3.25,
+      },
+      fakeEnv,
+      { createTransport: mockCreateTransport }
+    );
+    expect(rPhone.sent).toBe(false);
+    expect(rPhone.reason).toContain('correo válido');
+    expect(sentMails.length).toBe(3);
+  });
 });

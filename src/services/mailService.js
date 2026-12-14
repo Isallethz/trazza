@@ -4,7 +4,7 @@ function isValidEmail(value) {
   return typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
-export async function sendOrderStatusEmail(order, env = process.env) {
+export async function sendOrderStatusEmail(order, env = process.env, deps = {}) {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM, APP_BASE_URL } = env;
 
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
@@ -20,6 +20,19 @@ export async function sendOrderStatusEmail(order, env = process.env) {
 
   if (order.status === 'PENDIENTE') {
     const trackUrl = `${baseUrl}/?track=${encodeURIComponent(order.trackingCode)}`;
+    const itemsHtml = Array.isArray(order.items) && order.items.length > 0
+      ? `<ul>${order.items
+          .map(
+            (i) =>
+              `<li>${i.quantity}x ${i.productNameSnapshot} — $${Number(i.subtotal).toFixed(2)}</li>`
+          )
+          .join('')}</ul>`
+      : '';
+    const notesHtml =
+      order.notes && String(order.notes).trim()
+        ? `<p><strong>Nota del cliente:</strong> ${String(order.notes).trim()}</p>`
+        : '';
+
     subject = `Confirmación de tu pedido Trazza ${order.trackingCode}`;
     html = `
       <div style="font-family:sans-serif;color:#2C1E16;">
@@ -27,6 +40,8 @@ export async function sendOrderStatusEmail(order, env = process.env) {
         <p>Hola <strong>${order.customerName}</strong>,</p>
         <p>Tu pedido en <strong>Trazza</strong> fue registrado correctamente.</p>
         <p>Tu código de seguimiento único es: <strong style="font-size:18px;color:#8B4513;">${order.trackingCode}</strong></p>
+        ${itemsHtml}
+        ${notesHtml}
         <p>Total: <strong>$${Number(order.totalAmount).toFixed(2)}</strong></p>
         <p><a href="${trackUrl}" style="display:inline-block;padding:10px 18px;background:#8B4513;color:#fff;text-decoration:none;border-radius:8px;">Ver seguimiento</a></p>
       </div>
@@ -58,7 +73,8 @@ export async function sendOrderStatusEmail(order, env = process.env) {
   }
 
   try {
-    const transporter = nodemailer.createTransport({
+    const createTransport = deps.createTransport || nodemailer.createTransport;
+    const transporter = createTransport({
       host: SMTP_HOST,
       port: Number(SMTP_PORT || 587),
       secure: Number(SMTP_PORT) === 465,
