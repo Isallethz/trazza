@@ -319,6 +319,15 @@ async function fetchTracking(code) {
         <span>Total</span>
         <strong>$${Number(data.totalAmount).toFixed(2)}</strong>
       </div>
+      ${
+        data.ratingScore
+          ? `<div class="alert success" style="margin-top:0.75rem;">
+               <span class="rating-stars">${'★'.repeat(data.ratingScore)}${'☆'.repeat(5 - data.ratingScore)}</span>
+               (${data.ratingScore}/5)
+               ${data.ratingComment ? `<div class="small" style="margin-top:0.25rem;">"${data.ratingComment}"</div>` : ''}
+             </div>`
+          : ''
+      }
     </div>
   `;
 }
@@ -374,6 +383,8 @@ document.getElementById('admin-logout-btn').addEventListener('click', () => {
 async function loadAdminProducts() {
   const res = await fetch('/api/admin/products');
   const products = await res.json();
+  state.adminProducts = products;
+  renderAdminMetrics();
   const list = document.getElementById('admin-products-list');
 
   list.innerHTML = products
@@ -468,6 +479,10 @@ async function loadAdminOrders() {
   const url = status ? `/api/admin/orders?status=${encodeURIComponent(status)}` : '/api/admin/orders';
   const res = await fetch(url);
   let orders = await res.json();
+  if (!status) {
+    state.adminOrders = orders;
+    renderAdminMetrics();
+  }
 
   if (customerQuery) {
     orders = orders.filter(
@@ -505,6 +520,11 @@ async function loadAdminOrders() {
           <strong class="tracking-code-pill">${o.trackingCode}</strong>
           <span class="badge status-${o.status}">${o.status}</span>
           <div class="small muted">${o.customerName} (${o.customerContact}) | Total: $${Number(o.totalAmount).toFixed(2)}</div>
+          ${
+            o.ratingScore
+              ? `<div class="small"><span class="rating-stars">${'★'.repeat(o.ratingScore)}</span> (${o.ratingScore}/5) ${o.ratingComment ? `— "${o.ratingComment}"` : ''}</div>`
+              : ''
+          }
         </div>
         <div class="admin-row-actions">
           ${nextStates
@@ -521,16 +541,103 @@ async function loadAdminOrders() {
 }
 
 window.changeOrderStatus = async (orderId, status) => {
-  await fetch(`/api/admin/orders/${orderId}/status`, {
+  const res = await fetch(`/api/admin/orders/${orderId}/status`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ status }),
   });
-  showToast(`Pedido actualizado a ${status}`);
+  const data = await res.json();
+  if (data.emailStatus) {
+    if (data.emailStatus.sent) {
+      showToast(`Estado: ${status} | Correo enviado al cliente`);
+    } else {
+      showToast(`Estado: ${status} | Correo no enviado (${data.emailStatus.reason})`);
+    }
+  } else {
+    showToast(`Pedido actualizado a ${status}`);
+  }
   loadAdminOrders();
   loadAdminProducts();
   loadCatalog();
 };
+
+function renderAdminMetrics() {
+  const box = document.getElementById('admin-metrics-grid');
+  if (!box) return;
+  const products = state.adminProducts || [];
+  const orders = state.adminOrders || [];
+  const totalStock = products.reduce((s, p) => s + Number(p.stock || 0), 0);
+  const delivered = orders.filter((o) => o.status === 'ENTREGADO');
+  const totalRevenue = orders
+    .filter((o) => o.status !== 'CANCELADO')
+    .reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+  const rated = orders.filter((o) => Number(o.ratingScore) > 0);
+  const avgRating = rated.length
+    ? (rated.reduce((s, o) => s + Number(o.ratingScore), 0) / rated.length).toFixed(1)
+    : '—';
+
+  box.innerHTML = `
+    <div class="metric-card"><small>Productos / Stock</small><strong>${products.length} / ${totalStock} u.</strong></div>
+    <div class="metric-card"><small>Pedidos Totales</small><strong>${orders.length}</strong></div>
+    <div class="metric-card"><small>Entregados</small><strong>${delivered.length}</strong></div>
+    <div class="metric-card"><small>Monto Acumulado</small><strong>$${totalRevenue.toFixed(2)}</strong></div>
+    <div class="metric-card"><small>Calificación Promedio</small><strong>${avgRating} ★ (${rated.length})</strong></div>
+  `;
+}
+
+window.closeRateModal = () => {
+  document.getElementById('rate-modal').classList.add('hidden');
+  window.history.replaceState({}, '', window.location.pathname);
+};
+
+async function checkRateTokenFromUrl() {
+  const token = new URLSearchParams(window.location.search).get('rate');
+  if (!token) return;
+  const modal = document.getElementById('rate-modal');
+  const body = document.getElementById('rate-modal-body');
+  const res = await fetch(`/api/orders/rate/${encodeURIComponent(token)}`);
+  const order = await res.json();
+  if (!res.ok) {
+    body.innerHTML = `<div class="alert error">${order.error || 'Enlace inválido'}</div>`;
+    modal.classList.remove('hidden');
+    return;
+  }
+  if (order.ratedAt) {
+    body.innerHTML = `<h3>Pedido ${order.trackingCode}</h3><p class="muted">Ya calificaste este pedido con ${order.ratingScore} ★. ¡Gracias!</p>`;
+    modal.classList.remove('hidden');
+    return;
+  }
+  body.innerHTML = `
+    <h3 style="margin:0 0 0.25rem;">Califica tu pedido</h3>
+    <p class="small muted">Código: <strong>${order.trackingCode}</strong></p>
+    <form id="rate-submit-form" class="admin-form" style="text-align:left;">
+      <label class="small">Calificación (1 a 5 estrellas)</label>
+      <select id="rate-score" required>
+        <option value="5">★★★★★ (5 - Excelente)</option>
+        <option value="4">★★★★☆ (4 - Muy bueno)</option>
+        <option value="3">★★★☆☆ (3 - Bueno)</option>
+        <option value="2">★★☆☆☆ (2 - Regular)</option>
+        <option value="1">★☆☆☆☆ (1 - Mejorar)</option>
+      </select>
+      <textarea id="rate-comment" rows="2" placeholder="Comentario opcional..."></textarea>
+      <button type="submit" class="btn btn-primary">Enviar Calificación</button>
+    </form>
+  `;
+  modal.classList.remove('hidden');
+  document.getElementById('rate-submit-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const score = Number(document.getElementById('rate-score').value);
+    const comment = document.getElementById('rate-comment').value.trim();
+    const r = await fetch(`/api/orders/rate/${encodeURIComponent(token)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ score, comment }),
+    });
+    if (r.ok) {
+      body.innerHTML = `<div class="check-circle">✓</div><h3>¡Gracias por tu calificación!</h3><p class="small muted">Tu opinión nos ayuda a mejorar.</p>`;
+    }
+  });
+}
 
 // Event listeners
 document.getElementById('filter-search').addEventListener('input', loadCatalog);
@@ -545,3 +652,4 @@ document.getElementById('admin-order-customer').addEventListener('input', loadAd
 
 // Initial load
 loadCatalog();
+checkRateTokenFromUrl();

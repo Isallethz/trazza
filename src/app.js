@@ -7,7 +7,10 @@ import {
   createOrder,
   getOrderByTrackingCode,
   updateOrderStatus,
+  getOrderByRatingToken,
+  submitOrderRating,
 } from './services/orderService.js';
+import { sendOrderStatusEmail } from './services/mailService.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -63,6 +66,25 @@ export function createApp(db) {
       return res.status(404).json({ error: 'Pedido no encontrado' });
     }
     res.json(order);
+  });
+
+  // GET /api/orders/rate/:token
+  app.get('/api/orders/rate/:token', (req, res) => {
+    const order = getOrderByRatingToken(db, req.params.token);
+    if (!order) {
+      return res.status(404).json({ error: 'Enlace de calificación no encontrado' });
+    }
+    res.json(order);
+  });
+
+  // POST /api/orders/rate/:token
+  app.post('/api/orders/rate/:token', (req, res, next) => {
+    try {
+      const updated = submitOrderRating(db, req.params.token, req.body || {});
+      res.json(updated);
+    } catch (err) {
+      next(err);
+    }
   });
 
   // GET /api/admin/products
@@ -168,12 +190,16 @@ export function createApp(db) {
   });
 
   // PATCH /api/admin/orders/:id/status
-  app.patch('/api/admin/orders/:id/status', (req, res, next) => {
+  app.patch('/api/admin/orders/:id/status', async (req, res, next) => {
     try {
       const id = Number(req.params.id);
       const { status } = req.body || {};
       const updated = updateOrderStatus(db, id, status);
-      res.json(updated);
+      let emailStatus = null;
+      if (status === 'LISTO' || status === 'ENTREGADO') {
+        emailStatus = await sendOrderStatusEmail(updated);
+      }
+      res.json({ ...updated, emailStatus });
     } catch (err) {
       next(err);
     }

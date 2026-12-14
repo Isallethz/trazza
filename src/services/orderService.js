@@ -172,8 +172,14 @@ export function updateOrderStatus(db, orderId, newStatus) {
     }
 
     const now = new Date().toISOString();
-    db.prepare('UPDATE orders SET status = ?, updatedAt = ? WHERE id = ?').run(
+    const ratingToken =
+      newStatus === 'ENTREGADO' && !order.ratingToken
+        ? crypto.randomBytes(12).toString('hex')
+        : order.ratingToken;
+
+    db.prepare('UPDATE orders SET status = ?, ratingToken = ?, updatedAt = ? WHERE id = ?').run(
       newStatus,
+      ratingToken,
       now,
       order.id
     );
@@ -194,4 +200,37 @@ export function updateOrderStatus(db, orderId, newStatus) {
   });
 
   return runTransaction();
+}
+
+export function getOrderByRatingToken(db, token) {
+  const order = db
+    .prepare('SELECT * FROM orders WHERE ratingToken = ?')
+    .get(String(token || '').trim());
+  if (!order) return null;
+  const items = db.prepare('SELECT * FROM order_items WHERE orderId = ?').all(order.id);
+  return { ...order, items };
+}
+
+export function submitOrderRating(db, token, { score, comment = '' }) {
+  const numScore = Number(score);
+  if (!Number.isInteger(numScore) || numScore < 1 || numScore > 5) {
+    throw new AppError('La calificación debe ser un entero entre 1 y 5', 400);
+  }
+
+  const order = db
+    .prepare('SELECT * FROM orders WHERE ratingToken = ?')
+    .get(String(token || '').trim());
+  if (!order) {
+    throw new AppError('Enlace de calificación inválido o no encontrado', 404);
+  }
+  if (order.ratedAt) {
+    throw new AppError('Este pedido ya fue calificado anteriormente', 400);
+  }
+
+  const now = new Date().toISOString();
+  db.prepare(
+    'UPDATE orders SET ratingScore = ?, ratingComment = ?, ratedAt = ?, updatedAt = ? WHERE id = ?'
+  ).run(numScore, String(comment || '').trim(), now, now, order.id);
+
+  return db.prepare('SELECT * FROM orders WHERE id = ?').get(order.id);
 }

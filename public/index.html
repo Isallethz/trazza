@@ -160,6 +160,8 @@
           <button id="admin-logout-btn" class="btn btn-secondary btn-sm">Cerrar sesión</button>
         </div>
 
+        <div id="admin-metrics-grid" class="metrics-grid"></div>
+
         <div class="admin-grid">
           <div class="card">
             <h3>Nuevo Producto</h3>
@@ -230,6 +232,13 @@
     <div class="modal-card">
       <button type="button" class="modal-close" onclick="closeOrderModal()" aria-label="Cerrar">✕</button>
       <div id="order-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="rate-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" class="modal-close" onclick="closeRateModal()" aria-label="Cerrar">✕</button>
+      <div id="rate-modal-body"></div>
     </div>
   </div>
 

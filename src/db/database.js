@@ -26,6 +26,10 @@ export function createDatabase(dbPath = 'trazza.db') {
       notes TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT 'PENDIENTE',
       totalAmount REAL NOT NULL CHECK(totalAmount >= 0),
+      ratingToken TEXT,
+      ratingScore INTEGER,
+      ratingComment TEXT,
+      ratedAt TEXT,
       createdAt TEXT NOT NULL,
       updatedAt TEXT NOT NULL
     );
@@ -40,6 +44,18 @@ export function createDatabase(dbPath = 'trazza.db') {
       subtotal REAL NOT NULL
     );
   `);
+
+  const cols = db.prepare("PRAGMA table_info('orders')").all().map((c) => c.name);
+  for (const [col, type] of [
+    ['ratingToken', 'TEXT'],
+    ['ratingScore', 'INTEGER'],
+    ['ratingComment', 'TEXT'],
+    ['ratedAt', 'TEXT'],
+  ]) {
+    if (!cols.includes(col)) {
+      db.exec(`ALTER TABLE orders ADD COLUMN ${col} ${type}`);
+    }
+  }
 
   return db;
 }

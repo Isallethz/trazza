@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { createDatabase } from './db/database.js';
 import { seedProducts } from './db/seed.js';
 import { createApp } from './app.js';
