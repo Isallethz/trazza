@@ -50,10 +50,11 @@ export function createApp(db) {
   });
 
   // POST /api/orders
-  app.post('/api/orders', (req, res, next) => {
+  app.post('/api/orders', async (req, res, next) => {
     try {
       const order = createOrder(db, req.body || {});
-      res.status(201).json(order);
+      const emailStatus = await sendOrderStatusEmail(order);
+      res.status(201).json({ ...order, emailStatus });
     } catch (err) {
       next(err);
     }

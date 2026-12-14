@@ -18,7 +18,20 @@ export async function sendOrderStatusEmail(order, env = process.env) {
   let subject = '';
   let html = '';
 
-  if (order.status === 'LISTO') {
+  if (order.status === 'PENDIENTE') {
+    const trackUrl = `${baseUrl}/?track=${encodeURIComponent(order.trackingCode)}`;
+    subject = `Confirmación de tu pedido Trazza ${order.trackingCode}`;
+    html = `
+      <div style="font-family:sans-serif;color:#2C1E16;">
+        <h2>¡Recibimos tu solicitud de pedido!</h2>
+        <p>Hola <strong>${order.customerName}</strong>,</p>
+        <p>Tu pedido en <strong>Trazza</strong> fue registrado correctamente.</p>
+        <p>Tu código de seguimiento único es: <strong style="font-size:18px;color:#8B4513;">${order.trackingCode}</strong></p>
+        <p>Total: <strong>$${Number(order.totalAmount).toFixed(2)}</strong></p>
+        <p><a href="${trackUrl}" style="display:inline-block;padding:10px 18px;background:#8B4513;color:#fff;text-decoration:none;border-radius:8px;">Ver seguimiento</a></p>
+      </div>
+    `;
+  } else if (order.status === 'LISTO') {
     subject = `Tu pedido Trazza ${order.trackingCode} está LISTO`;
     html = `
       <div style="font-family:sans-serif;color:#2C1E16;">
