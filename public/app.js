@@ -583,6 +583,76 @@ function renderAdminMetrics() {
     <div class="metric-card"><small>Monto Acumulado</small><strong>$${totalRevenue.toFixed(2)}</strong></div>
     <div class="metric-card"><small>Calificación Promedio</small><strong>${avgRating} ★ (${rated.length})</strong></div>
   `;
+
+  // Stock alerts
+  const alertBox = document.getElementById('admin-stock-alerts');
+  if (alertBox) {
+    const outOfStock = products.filter((p) => Number(p.stock) === 0);
+    const lowStock = products.filter((p) => Number(p.stock) > 0 && Number(p.stock) <= 3);
+    if (outOfStock.length > 0 || lowStock.length > 0) {
+      const parts = [];
+      if (outOfStock.length > 0) {
+        parts.push(`<strong>Sin stock (${outOfStock.length}):</strong> ${outOfStock.map((p) => p.name).join(', ')}`);
+      }
+      if (lowStock.length > 0) {
+        parts.push(`<strong>Stock bajo (${lowStock.length}):</strong> ${lowStock.map((p) => `${p.name} (${p.stock})`).join(', ')}`);
+      }
+      alertBox.innerHTML = parts.join(' &nbsp;|&nbsp; ');
+      alertBox.className = 'stock-alert-banner';
+    } else {
+      alertBox.className = 'hidden';
+    }
+  }
+
+  // Dynamic charts
+  const chartsBox = document.getElementById('admin-charts-grid');
+  if (chartsBox) {
+    const statuses = ['PENDIENTE', 'CONFIRMADO', 'EN_PREPARACION', 'LISTO', 'ENTREGADO', 'CANCELADO'];
+    const statusColors = {
+      PENDIENTE: '#d97706',
+      CONFIRMADO: '#0284c7',
+      EN_PREPARACION: '#7e22ce',
+      LISTO: '#16a34a',
+      ENTREGADO: '#475569',
+      CANCELADO: '#dc2626',
+    };
+    const maxOrders = Math.max(1, ...statuses.map((s) => orders.filter((o) => o.status === s).length));
+    const statusBars = statuses
+      .map((s) => {
+        const count = orders.filter((o) => o.status === s).length;
+        const pct = Math.round((count / maxOrders) * 100);
+        return `
+          <div class="chart-bar-row">
+            <div class="chart-bar-label"><span>${s}</span><strong>${count}</strong></div>
+            <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${pct}%;background:${statusColors[s]};"></div></div>
+          </div>
+        `;
+      })
+      .join('');
+
+    const categories = ['Café', 'Bebidas', 'Repostería', 'Tazas'];
+    const catTotals = categories.map((c) => ({
+      name: c,
+      stock: products.filter((p) => p.category === c).reduce((acc, p) => acc + Number(p.stock || 0), 0),
+    }));
+    const maxCat = Math.max(1, ...catTotals.map((c) => c.stock));
+    const catBars = catTotals
+      .map((c) => {
+        const pct = Math.round((c.stock / maxCat) * 100);
+        return `
+          <div class="chart-bar-row">
+            <div class="chart-bar-label"><span>${c.name}</span><strong>${c.stock} u.</strong></div>
+            <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${pct}%;"></div></div>
+          </div>
+        `;
+      })
+      .join('');
+
+    chartsBox.innerHTML = `
+      <div class="card"><h3 style="margin:0 0 0.75rem;">Pedidos por Estado</h3>${statusBars}</div>
+      <div class="card"><h3 style="margin:0 0 0.75rem;">Stock por Categoría</h3>${catBars}</div>
+    `;
+  }
 }
 
 window.closeRateModal = () => {
