@@ -134,6 +134,8 @@ Ejecutar en bloques cortos y limpios:
 | 2026-12-12 13:12 | Frontend | Antigravity (Gemini) | Vistas de cliente (catálogo, filtros, carrito, seguimiento) y panel admin | Interfaz web funcional end-to-end | Agente |
 | 2026-12-12 13:13 | QA/Tests | Antigravity (Gemini) | Pruebas unitarias (`orderService`) y de API (`supertest` + `vitest`) | 8/8 pruebas ejecutadas y aprobadas | Agente |
 | 2026-12-12 13:13 | Docs/Release | Antigravity (Gemini) | `README.md`, `docs/prs-changelog.md`, `issues.md`, AI Log y commits | Repo documentado y listo para push | Agente |
+| 2026-12-14 09:46 | Fullstack | Antigravity (Gemini) | SMTP Brevo (`.env` ignorado), calificación de pedidos (`1–5` ★) y métricas Admin | Notificaciones no bloqueantes en `PENDIENTE`/`LISTO`/`ENTREGADO` y rating único | Agente |
+| 2026-12-14 10:45 | Frontend | Antigravity (Gemini) | Alertas de stock agotado/bajo y gráficas dinámicas en Dashboard Admin | Visualización por estado y categoría + `11/11` pruebas aprobadas | Agente |
 
 ---
 

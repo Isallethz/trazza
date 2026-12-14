@@ -27,6 +27,10 @@ Motor: **SQLite** (`better-sqlite3`).
 | `notes` | TEXT | NOT NULL DEFAULT '' | Notas del pedido |
 | `status` | TEXT | NOT NULL DEFAULT 'PENDIENTE' | `PENDIENTE`, `CONFIRMADO`, `EN_PREPARACION`, `LISTO`, `ENTREGADO`, `CANCELADO` |
 | `totalAmount` | REAL | NOT NULL CHECK(totalAmount >= 0) | Total calculado en servidor |
+| `ratingToken` | TEXT | NULLABLE | Token único para calificar al entregar |
+| `ratingScore` | INTEGER | NULLABLE | Calificación de 1 a 5 estrellas |
+| `ratingComment` | TEXT | NULLABLE | Comentario opcional del cliente |
+| `ratedAt` | TEXT | NULLABLE | ISO-8601 de la calificación |
 | `createdAt` | TEXT | NOT NULL | ISO-8601 |
 | `updatedAt` | TEXT | NOT NULL | ISO-8601 |
 
